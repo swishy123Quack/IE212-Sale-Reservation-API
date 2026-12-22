@@ -74,7 +74,6 @@ def create_order(user, items, *, address, coupon=None):
         if coupon_obj.usage_limit == coupon_obj.used_count:
             raise ValidationError(f"Coupon {coupon} has no more usage left")
 
-        #todo: should be updated after payment? 
         coupon_obj.used_count += 1
         coupon_obj.save(update_fields=["used_count"])
 

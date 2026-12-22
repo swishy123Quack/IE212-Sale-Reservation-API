@@ -1,4 +1,3 @@
-
 from datetime import timedelta
 from decimal import Decimal
 
@@ -185,7 +184,6 @@ class Command(BaseCommand):
                 if key != "name"
             }
 
-            # Support the optional publication status field.
             if any(f.name == "status" for f in Campaign._meta.fields):
                 defaults["status"] = "PUBLISHED"
 
@@ -332,7 +330,6 @@ class Command(BaseCommand):
                 "used_count": 0,
             }
 
-            # Support the optional maximum discount field.
             if any(f.name == "max_discount" for f in Coupon._meta.fields):
                 defaults["max_discount"] = Decimal("100.000")
 
@@ -393,7 +390,6 @@ class Command(BaseCommand):
                 },
             )
 
-            # Rebuild seeded order items when the command is rerun.
             OrderItem.objects.filter(order=order).delete()
 
             OrderItem.objects.bulk_create([
@@ -406,7 +402,6 @@ class Command(BaseCommand):
                 for name, quantity in items
             ])
 
-            # Keep order totals and status in sync on reruns.
             order.status = order_status
             if not order.address:
                 order.address = address

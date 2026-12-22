@@ -46,7 +46,6 @@ class Campaign(models.Model):
     end_at = models.DateTimeField()
     created_at = models.DateTimeField(auto_now_add=True)
 
-    #pay to win
     min_membership = models.CharField(
         max_length=10,
         choices=[
