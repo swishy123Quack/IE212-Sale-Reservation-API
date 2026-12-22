@@ -1,4 +1,13 @@
 $kind: http-request
-url: ""
-method: GET
+url: "{{site_url}}/orders/"
+method: POST
+headers:
+  Authorization: Token {{token}}
+body:
+  type: json
+  content: |
+    {
+      "address": "12 Nguyễn Văn Cừ, Quận 5, TP. Hồ Chí Minh",
+      "items": [{"product": 1, "quantity": 1}]
+    }
 order: 1000

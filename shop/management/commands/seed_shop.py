@@ -367,6 +367,7 @@ class Command(BaseCommand):
 
         for index, (username, order_status, items) in enumerate(data, 1):
             marker = f"[SEED ORDER {index}]"
+            address = f"{index * 12} Nguyễn Văn Cừ, Quận 5, TP. Hồ Chí Minh"
 
             original_amount = sum(
                 (
@@ -381,6 +382,7 @@ class Command(BaseCommand):
                 discount_description=marker,
                 defaults={
                     "status": order_status,
+                    "address": address,
                     "original_amount": original_amount,
                     "final_amount": original_amount,
                     "expires_at": (
@@ -406,6 +408,8 @@ class Command(BaseCommand):
 
             # Keep order totals and status in sync on reruns.
             order.status = order_status
+            if not order.address:
+                order.address = address
             order.original_amount = original_amount
             order.final_amount = original_amount
             order.expires_at = (

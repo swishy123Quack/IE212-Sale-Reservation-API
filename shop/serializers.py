@@ -38,6 +38,7 @@ class OrderCreateSerializer(serializers.Serializer):
         quantity = serializers.IntegerField(min_value=1)
 
     items = OrderItemInputSerializer(many=True)
+    address = serializers.CharField(max_length=255)
     coupon = serializers.CharField(required=False, allow_blank=True)
 
 class OrderItemSerializer(serializers.ModelSerializer):

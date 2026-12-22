@@ -184,6 +184,7 @@ Lưu thông tin tổng quát của một đơn hàng.
 | Trường | Mô tả |
 | --- | --- |
 | `user` | Người tạo đơn hàng. |
+| `address` | Địa chỉ giao hàng tại thời điểm đặt đơn, bắt buộc, tối đa 255 ký tự. |
 | `status` | Trạng thái đơn hàng. |
 | `discount_description` | Mô tả ưu đãi đã áp dụng. |
 | `original_amount` | Tổng tiền trước khi giảm giá. |
@@ -200,7 +201,7 @@ Các trạng thái:
 - `EXPIRED` -- Đơn hàng hết hạn thanh toán.
 
 Đơn hàng mới được tạo ở trạng thái `PENDING` với thời hạn thanh toán 15
-phút. Người dùng chỉ gửi mã sản phẩm và số lượng; máy chủ tự xác định
+phút. Người dùng gửi địa chỉ, mã sản phẩm, số lượng và mã giảm giá nếu có. Máy chủ tự xác định
 người đặt hàng, giá, giảm giá và tổng tiền. Không tin tưởng các giá trị
 này nếu chúng được gửi từ phía client.
 

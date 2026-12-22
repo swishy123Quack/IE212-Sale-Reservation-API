@@ -8,7 +8,7 @@ from rest_framework.exceptions import ValidationError
 from .models import Product, CampaignProduct, Order, OrderItem, Coupon
 
 @transaction.atomic
-def create_order(user, items, coupon=None):
+def create_order(user, items, *, address, coupon=None):
     products = {}
     quantities = {}
     campaigns = {}
@@ -106,6 +106,7 @@ def create_order(user, items, coupon=None):
     final_amount = original_amount - discount
     order = Order.objects.create(
         user=user,
+        address=address,
         status=Order.Status.PENDING,
         original_amount=original_amount,
         final_amount=final_amount,

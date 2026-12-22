@@ -98,6 +98,7 @@ class Order(models.Model):
         EXPIRED = "EXPIRED", "Expired"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="orders")
+    address = models.CharField(max_length=255)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
 
     discount_description = models.TextField(blank=True, default="")
