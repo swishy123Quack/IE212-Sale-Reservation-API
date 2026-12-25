@@ -35,7 +35,8 @@ from .serializers import (
     OrderSerializer,
     CouponSerializer,
     PaymentSerializer,
-    ReviewSerializer
+    ReviewSerializer,
+    SellerOrderSerializer
 )
 
 from .services import create_order, process_payment, cancel_order, expire_orders
@@ -171,6 +172,19 @@ class ProductViewSet(ProtectedDestroyMixin, viewsets.ModelViewSet):
 
         return Response(serializer.data)
 
+    @action(detail=False, methods=["get"], url_path="orders", permission_classes=[permissions.IsAuthenticated])
+    def my_product_orders(self, request):
+        if not request.user.is_staff and request.user.role != "SELLER":
+            return Response(
+                {"detail": "Only sellers can view these orders."},
+                status=403
+            )
+
+        orders = Order.objects.filter(items__product__seller=request.user).distinct()
+        serializer = SellerOrderSerializer(orders, many=True, context={"request": request})
+        
+        return Response(serializer.data)
+
 class CategoryViewSet(ProtectedDestroyMixin, viewsets.ModelViewSet):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
@@ -203,6 +217,12 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
         return OrderSerializer
 
     def create(self, request):
+        if request.user.role == "SELLER":
+            return Response(
+                {"detail": "Sellers cannot place orders."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 

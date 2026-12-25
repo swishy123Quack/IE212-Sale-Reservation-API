@@ -103,6 +103,14 @@ class OrderSerializer(serializers.ModelSerializer):
         model = Order
         fields = "__all__"
 
+class SellerOrderSerializer(OrderSerializer):
+    items = serializers.SerializerMethodField()
+
+    def get_items(self, obj):
+        request = self.context["request"]
+        return OrderItemSerializer(obj.items.filter(product__seller=request.user), many=True).data
+
+
 class CouponSerializer(ModelConstraintsMixin, serializers.ModelSerializer):
     class Meta:
         model = Coupon
