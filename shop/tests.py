@@ -204,6 +204,7 @@ class OrderApiTests(ShopDataMixin, APITestCase):
 
 class SeedShopTests(APITestCase):
     def setUp(self):
+        # Run twice: the command must be repeatable.
         for _ in range(2):
             call_command("seed_shop", stdout=StringIO())
 

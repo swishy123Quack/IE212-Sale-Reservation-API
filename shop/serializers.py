@@ -17,6 +17,8 @@ from .models import (
 )
 
 class ModelConstraintsMixin:
+    """Check the model's Meta.constraints so bad input returns 400, not a database error."""
+
     def validate(self, attrs):
         attrs = super().validate(attrs)
         instance = copy(self.instance) if self.instance else self.Meta.model()
@@ -61,14 +63,18 @@ class ProductSerializer(ModelConstraintsMixin, serializers.ModelSerializer):
         )
 
     def validate(self, attrs):
+        price = attrs.get("price", self.instance.price if self.instance else None)
         campaign = attrs.get("campaign", self.instance.campaign if self.instance else None)
         sale_price = attrs.get("sale_price", self.instance.sale_price if self.instance else None)
 
         if campaign is None and sale_price is not None:
             raise serializers.ValidationError("A sale price requires a campaign.")
 
-        if campaign is not None and sale_price is None:
-            raise serializers.ValidationError("A valid sale price is required.")
+        if campaign is not None:
+            if sale_price is None or sale_price <= 0:
+                raise serializers.ValidationError("A valid sale price is required.")
+            if sale_price >= price:
+                raise serializers.ValidationError("Sale price must be lower than the normal price.")
 
         return super().validate(attrs)
 

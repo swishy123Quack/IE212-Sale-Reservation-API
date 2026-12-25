@@ -12,6 +12,7 @@ from shop.models import Campaign, Category, Coupon, Order, OrderItem, Payment, P
 ADMIN_PASSWORD = "admin12345"
 USER_PASSWORD = "demo12345"
 
+# "Now" as recorded in the fixture. Orders from 2006-2007 keep their original dates.
 FIXTURE_TIME = datetime(2026, 12, 22, 9, 17, 49, tzinfo=dt_timezone.utc)
 FIXTURE_YEAR_START = datetime(2026, 1, 1, tzinfo=dt_timezone.utc)
 
@@ -42,10 +43,12 @@ class Command(BaseCommand):
         ))
 
     def clear_data(self):
+        # Dependent records go first to respect protected foreign keys.
         for model in (Review, Payment, OrderItem, Order, Coupon, Product, Campaign, Category, User):
             model.objects.all().delete()
 
     def shift_dates(self, offset):
+        """Move recent records so campaigns and coupons are current when the command runs."""
         for model, fields in DATE_FIELDS.items():
             model.objects.filter(created_at__gte=FIXTURE_YEAR_START).update(
                 **{field: F(field) + offset for field in fields}

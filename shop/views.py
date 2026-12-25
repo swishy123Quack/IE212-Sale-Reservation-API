@@ -20,7 +20,8 @@ from .models import (
     Order,
     OrderItem,
     Coupon,
-    Review
+    Review,
+    Payment
 )
 
 from .serializers import (
@@ -48,7 +49,7 @@ class IsAdminOrReadOnly(permissions.BasePermission):
 
 class IsSellerOrAdmin(permissions.BasePermission):
     def has_permission(self, request, view):    
-        if view.action in ["post_review", "manage_review"]:
+        if view.action in ["my_products", "product_orders", "post_review", "manage_review"]:
             return request.user.is_authenticated
         if request.method in permissions.SAFE_METHODS:
             return True
@@ -243,6 +244,14 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
             },
             status=status.HTTP_200_OK,
         )
+
+    @action(detail=True, methods=["get"])
+    def payments(self, request, pk=None):
+        order = self.get_object()
+        payments = Payment.objects.filter(order=order)
+
+        serializer = PaymentSerializer(payments, many=True)
+        return Response(serializer.data)
 
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):
