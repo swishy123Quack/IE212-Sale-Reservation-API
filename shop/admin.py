@@ -21,6 +21,7 @@ class OrderAdmin(admin.ModelAdmin):
     list_display = [
         "id",
         "user",
+        "address",
         "status",
         "original_amount",
         "final_amount",

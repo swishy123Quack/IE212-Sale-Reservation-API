@@ -33,7 +33,7 @@ def expire_orders(user=None):
         order.save(update_fields=["status"])
 
 @transaction.atomic
-def create_order(user, items, coupon=None):
+def create_order(user, items, *, address, coupon=None):
     products = {}
     quantities = {}
     prices = {}
@@ -114,6 +114,7 @@ def create_order(user, items, coupon=None):
     final_amount = original_amount - discount
     order = Order.objects.create(
         user=user,
+        address=address,
         status=Order.Status.PENDING,
         original_amount=original_amount,
         final_amount=final_amount,
@@ -141,6 +142,8 @@ def process_payment(order, result):
 
     if order.status != Order.Status.PENDING:
         raise ValueError(f"This cannot be completed (Reason: Order is {order.status})")
+    if order.final_amount <= 0:
+        raise ValueError("This order has nothing to pay.")
 
     payment = Payment.objects.create(
         order=order,

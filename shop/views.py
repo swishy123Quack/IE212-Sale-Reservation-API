@@ -7,9 +7,10 @@ from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 
 from shop.models import User
-from django.db.models import Q
+from django.db.models import ProtectedError, Q
 from django.shortcuts import get_object_or_404
 
 from .models import (
@@ -67,7 +68,15 @@ class IsSellerOrAdmin(permissions.BasePermission):
             return True
         return obj.seller_id == request.user.id
 
-class ProductViewSet(viewsets.ModelViewSet):
+class ProtectedDestroyMixin:
+    def perform_destroy(self, instance):
+        try:
+            super().perform_destroy(instance)
+        except ProtectedError:
+            name = instance._meta.verbose_name.lower()
+            raise ValidationError(f"This {name} is in use and cannot be deleted.")
+
+class ProductViewSet(ProtectedDestroyMixin, viewsets.ModelViewSet):
     queryset = Product.objects.all()
     serializer_class = ProductSerializer
     permission_classes = [IsSellerOrAdmin]
@@ -161,12 +170,12 @@ class ProductViewSet(viewsets.ModelViewSet):
 
         return Response(serializer.data)
 
-class CategoryViewSet(viewsets.ModelViewSet):
+class CategoryViewSet(ProtectedDestroyMixin, viewsets.ModelViewSet):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
     permission_classes = [IsAdminOrReadOnly]
 
-class CampaignViewSet(viewsets.ModelViewSet):
+class CampaignViewSet(ProtectedDestroyMixin, viewsets.ModelViewSet):
     queryset = Campaign.objects.all()
     serializer_class = CampaignSerializer
     permission_classes = [IsAdminOrReadOnly]
@@ -199,6 +208,7 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
         order = create_order(
             user=request.user,
             items=serializer.validated_data["items"],
+            address=serializer.validated_data["address"],
             coupon=serializer.validated_data.get("coupon"),
         )
 
@@ -251,7 +261,7 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
             status=status.HTTP_200_OK,
         )
 
-class CouponViewSet(viewsets.ModelViewSet):
+class CouponViewSet(ProtectedDestroyMixin, viewsets.ModelViewSet):
     def get_queryset(self):
         if self.request.user.is_staff:
             return Coupon.objects.all()

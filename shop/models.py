@@ -35,7 +35,8 @@ class Campaign(models.Model):
         constraints = [
             models.CheckConstraint(
                 condition=Q(end_at__gt=F("start_at")),
-                name="campaign_end_after_start"
+                name="campaign_end_after_start",
+                violation_error_message="End time must be after start time."
             )
         ]
 
@@ -52,6 +53,28 @@ class Product(models.Model):
 
     campaign = models.ForeignKey(Campaign, on_delete=models.SET_NULL, related_name='campaign', null=True, blank=True)
     sale_price = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(price__gt=0),
+                name="product_price_positive",
+                violation_error_message="Price must be greater than 0.",
+            ),
+            models.CheckConstraint(
+                condition=Q(stock__gte=0),
+                name="product_stock_not_negative",
+                violation_error_message="Stock cannot be negative.",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(sale_price__isnull=True)
+                    | Q(sale_price__gt=0, sale_price__lt=F("price"))
+                ),
+                name="product_sale_price_valid",
+                violation_error_message="Sale price must be greater than 0 and lower than the normal price.",
+            ),
+        ]
 
     def __str__(self):
         return self.name
@@ -87,6 +110,7 @@ class Coupon(models.Model):
             models.CheckConstraint(
                 condition=Q(discount_value__gt=0),
                 name="coupon_discount_positive",
+                violation_error_message="Discount value must be greater than 0.",
             ),
             models.CheckConstraint(
                 condition=(
@@ -94,24 +118,34 @@ class Coupon(models.Model):
                     | Q(discount_value__lte=100)
                 ),
                 name="coupon_percentage_max_100",
+                violation_error_message="Percentage discount cannot exceed 100.",
+            ),
+            models.CheckConstraint(
+                condition=Q(max_discount__gte=0),
+                name="coupon_max_discount_not_negative",
+                violation_error_message="Maximum discount cannot be negative.",
             ),
             models.CheckConstraint(
                 condition=Q(start_at__lt=F("end_at")),
                 name="coupon_valid_date_range",
+                violation_error_message="End time must be after start time.",
             ),
             models.CheckConstraint(
                 condition=Q(used_count__lte=F("usage_limit")),
                 name="coupon_usage_within_limit",
+                violation_error_message="Used count cannot exceed the usage limit.",
             ),
             models.UniqueConstraint(
                 fields=["code"],
                 condition=Q(user__isnull=True),
                 name="unique_global_coupon_code",
+                violation_error_message="A global coupon with this code already exists.",
             ),
             models.UniqueConstraint(
                 fields=["user", "code"],
                 condition=Q(user__isnull=False),
                 name="unique_user_coupon_code",
+                violation_error_message="This user already has a coupon with this code.",
             ),
         ]
 
@@ -124,6 +158,7 @@ class Order(models.Model):
         EXPIRED = "EXPIRED", "Expired"
 
     user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="orders")
+    address = models.CharField(max_length=255)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
 
     coupon = models.ForeignKey(Coupon, on_delete=models.PROTECT, related_name="coupon", null=True, blank=True)
@@ -189,5 +224,6 @@ class Review(models.Model):
             models.CheckConstraint(
                 condition=Q(rating__gte=0) & Q(rating__lte=10),
                 name="review_rating_between_0_and_10",
+                violation_error_message="Rating must be between 0 and 10.",
             ),
         ]
